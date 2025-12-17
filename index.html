@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
+    <meta name="googlebot" content="noindex">
+
+    <title>Sistema 8ANJO - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* === VARIÁVEIS DE DESIGN MODERNO === */
+        :root {
+            /* Cores de Fundo */
+            --bg-gradient: radial-gradient(circle at top right, #1a1d23, #0b0d10);
+            --sidebar-bg: rgba(16, 18, 22, 0.95);
+            
+            /* Glassmorphism */
+            --glass-bg: rgba(33, 37, 45, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-blur: 12px;
+            --shadow-soft: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+
+            /* Cores de Acento */
+            --accent: #5ec2e7;
+            --accent-glow: rgba(94, 194, 231, 0.4);
+            --accent-hover: #4fb1d1;
+            
+            /* Estados */
+            --success: #00b894;
+            --success-glow: rgba(0, 184, 148, 0.3);
+            --danger: #ff5f5f;
+            --danger-glow: rgba(255, 95, 95, 0.3);
+            --warning: #f1c40f;
+            
+            /* Texto */
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            
+            /* Layout */
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* === RESET & BASE === */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg-gradient); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        /* Animações */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeIn 0.5s ease-out forwards; }
+        .hidden { display: none !important; }
+        .disabled-btn { background: #333 !important; color: #666 !important; cursor: not-allowed !important; box-shadow: none !important; transform: none !important; }
+
+        /* === LOGIN SCREEN === */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1f232b 0%, #000000 100%);
+            z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .login-box {
+            background: rgba(30, 34, 40, 0.7); backdrop-filter: blur(20px);
+            padding: 3rem; border-radius: 24px; width: 100%; max-width: 400px;
+            border: 1px solid var(--glass-border); text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); animation: fadeIn 0.8s ease-out;
+        }
+        .login-box h2 { margin-bottom: 0.5rem; color: var(--accent); font-weight: 700; font-size: 2rem; text-shadow: 0 0 15px var(--accent-glow); }
+        .login-box p { color: var(--text-muted); margin-bottom: 2rem; }
+
+        /* === WELCOME SCREEN === */
+        #welcome-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0b0d10; z-index: 2000; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; transition: opacity 0.8s ease-out;
+        }
+        #welcome-screen img { 
+            width: 120px; height: 120px; margin-bottom: 20px; border-radius: 50%; 
+            box-shadow: 0 0 30px var(--accent-glow); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 20px var(--accent-glow); } 50% { transform: scale(1.05); box-shadow: 0 0 40px var(--accent-glow); } 100% { transform: scale(1); box-shadow: 0 0 20px var(--accent-glow); } }
+        #welcome-screen.fade-out { opacity: 0; pointer-events: none; }
+
+        /* === SIDEBAR === */
+        aside {
+            width: 260px; background: var(--sidebar-bg); backdrop-filter: blur(10px);
+            display: flex; flex-direction: column; border-right: 1px solid var(--glass-border);
+            z-index: 100; transition: transform 0.3s ease;
+        }
+        .brand {
+            padding: 30px 25px; font-size: 1.2rem; font-weight: 600; 
+            color: var(--text-main); display: flex; align-items: center; gap: 12px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .brand img { width: 36px; height: 36px; border-radius: 8px; box-shadow: 0 0 10px rgba(94, 194, 231, 0.3); }
+        nav { flex: 1; padding: 20px 15px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+        
+        nav button {
+            background: transparent; border: none; color: var(--text-muted);
+            width: 100%; padding: 14px 20px; text-align: left; cursor: pointer;
+            transition: var(--transition); font-size: 0.95rem; border-radius: 12px;
+            display: flex; align-items: center; gap: 12px; font-weight: 500;
+        }
+        nav button:hover { background: rgba(255, 255, 255, 0.03); color: var(--text-main); transform: translateX(5px); }
+        nav button.active { 
+            background: linear-gradient(90deg, rgba(94, 194, 231, 0.15), transparent);
+            color: var(--accent); border-left: 3px solid var(--accent);
+            border-radius: 4px 12px 12px 4px;
+        }
+
+        /* === MAIN === */
+        main { flex: 1; padding: 40px; overflow-y: auto; position: relative; }
+        #mobile-menu-btn { 
+            display: none; position: absolute; top: 20px; left: 20px; z-index: 50;
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            color: var(--text-main); padding: 10px 15px; border-radius: 8px; font-size: 1.2rem;
+        }
+        .page-title { 
+            font-size: 1.8rem; margin-bottom: 30px; font-weight: 600; 
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* === COMPONENTES === */
+        .card { 
+            background: var(--glass-bg); backdrop-filter: blur(var(--glass-blur));
+            border-radius: var(--radius); padding: 30px; border: 1px solid var(--glass-border); 
+            margin-bottom: 25px; box-shadow: var(--shadow-soft); transition: var(--transition);
+        }
+        .card h3 { font-weight: 500; font-size: 1.1rem; color: var(--accent); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+
+        input, select, textarea {
+            width: 100%; padding: 14px 16px; margin-bottom: 15px; background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 10px; 
+            outline: none; font-size: 0.95rem; transition: var(--transition);
+        }
+        input:focus, select:focus { border-color: var(--accent); background: rgba(0, 0, 0, 0.5); }
+        label { margin-bottom: 6px; display: block; font-weight: 500; font-size: 0.9rem;}
+        .input-group { border: 1px dashed var(--glass-border); border-radius: 12px; padding: 15px; margin-bottom: 15px; background: rgba(255,255,255,0.02); }
+
+        .btn {
+            padding: 12px 24px; border: none; border-radius: 10px; cursor: pointer;
+            font-weight: 600; transition: var(--transition); font-size: 0.95rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--accent) 0%, #3aa0c5 100%); color: #0b0d10; box-shadow: 0 4px 15px var(--accent-glow); }
+        .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .btn-danger { background: linear-gradient(135deg, var(--danger) 0%, #d63056 100%); color: white; box-shadow: 0 4px 15px var(--danger-glow); }
+        .btn-success { background: linear-gradient(135deg, var(--success) 0%, #009174 100%); color: #fff; box-shadow: 0 4px 15px var(--success-glow); }
+        .btn-sm { padding: 8px 14px; font-size: 0.8rem; border-radius: 8px; }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; margin-bottom: 30px; }
+        .kpi-card { 
+            background: linear-gradient(160deg, rgba(33,37,45,0.8), rgba(20,22,26,0.9));
+            padding: 25px; border-radius: 16px; border: 1px solid var(--glass-border);
+            position: relative; overflow: hidden;
+        }
+        .kpi-card::before { content:''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+        .kpi-val { font-size: 2.2rem; font-weight: 700; margin-top: 10px; letter-spacing: -0.5px; }
+
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 10px; min-width: 600px; }
+        th { text-align: left; padding: 15px; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; border-bottom: 2px solid var(--glass-border); }
+        td { padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-main); font-size: 0.95rem; }
+        tr:hover td { background: rgba(255,255,255,0.03); }
+
+        .mat-row, .member-row { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; margin-bottom: 10px; align-items: center; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; }
+
+        /* === MODAL === */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            background-color: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); z-index: 2000; padding: 15px;
+        }
+        .modal-content {
+            background: #1a1d23; border: 1px solid var(--accent); box-shadow: 0 0 40px rgba(94, 194, 231, 0.15);
+            border-radius: 20px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+            position: relative; padding: 30px;
+        }
+        .modal-close { position: absolute; top: 15px; right: 20px; font-size: 2rem; color: var(--text-muted); cursor: pointer; }
+        .modal-close:hover { color: var(--accent); transform: rotate(90deg); }
+
+        /* === RESUMO PAGE CSS === */
+        .resumo-container { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+        .resumo-grid-tables { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        .mini-table-container { background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+        .mini-table-container.full-width { grid-column: 2 / 3; grid-row: 1 / 3; }
+        .mini-table-container:nth-child(1) { grid-column: 1 / 2; grid-row: 1 / 3; }
+        .mini-table-container:nth-child(2) { grid-column: 3 / 4; grid-row: 1 / 2; }
+        .mini-table-container:nth-child(4) { grid-column: 3 / 4; grid-row: 2 / 3; }
+        .table-header { background: rgba(255,255,255,0.05); padding: 10px 15px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); border-bottom: 1px solid var(--glass-border); }
+        .table-scroll { overflow-y: auto; max-height: 500px; }
+        .compact-table { width: 100%; border-collapse: collapse; min-width: auto; }
+        .compact-table th { padding: 8px 12px; font-size: 0.75rem; background: rgba(0,0,0,0.2); position: sticky; top: 0; }
+        .compact-table td { padding: 6px 12px; font-size: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .checkbox-list { max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 8px; padding: 5px; }
+        .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 0.85rem; cursor: pointer; }
+        .checkbox-item:hover { background: rgba(255,255,255,0.05); }
+        
+        /* Banner de Membro */
+        .member-alert { background: rgba(241, 196, 15, 0.1); border: 1px solid var(--warning); color: var(--warning); padding: 10px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+
+        /* Mobile */
+        @media (max-width: 900px) {
+            aside { position: fixed; left: 0; top: 0; height: 100vh; transform: translateX(-100%); box-shadow: 10px 0 30px rgba(0,0,0,0.5); }
+            aside.active { transform: translateX(0); }
+            #mobile-menu-btn { display: block; }
+            main { padding: 20px; padding-top: 70px; width: 100%; }
+            .two-col-grid, .kpi-grid, .resumo-grid-tables, .resumo-container { grid-template-columns: 1fr !important; display: flex; flex-direction: column; }
+            .mat-row, .member-row { grid-template-columns: 1fr auto auto; }
+        }
+        .overlay-mobile { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 90; }
+        .overlay-mobile.active { display: block; }
+
+        .footer-info { position: fixed; bottom: 10px; right: 10px; font-size: 0.75rem; padding: 5px 10px; border-radius: 4px; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); border: 1px solid var(--glass-border); color: var(--text-muted); pointer-events: none; z-index: 50; }
+    </style>
+</head>
+<body>
+
+    <div id="mobile-overlay" class="overlay-mobile" onclick="App.toggleSidebar()"></div>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <div style="margin-bottom: 15px;">
+                <style> @keyframes spin-logo { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } </style>
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Yin_and_Yang_symbol.svg/250px-Yin_and_Yang_symbol.svg.png" alt="Logo 8Anjo" style="width: 100px; height: 100px; border-radius: 50%; border: 2px solid var(--accent); box-shadow: 0 0 25px var(--accent-glow); object-fit: cover; animation: spin-logo 10s linear infinite;">
+            </div>
+            <h2>SISTEMA 8ANJO</h2>
+            <p>Gerenciamento & Controle de Vendas</p>
+            <div id="login-form">
+                <input type="text" id="log-user" placeholder="Usuário">
+                <input type="password" id="log-pass" placeholder="Senha">
+                <button class="btn btn-primary" style="width:100%" onclick="Auth.login()">Acessar Sistema</button>
+                <p style="margin-top:20px; font-size:0.9rem;">Não tem acesso? <a href="#" style="color:var(--accent); font-weight:600" onclick="toggleReg()">Registrar</a></p>
+            </div>
+            <div id="reg-form" class="hidden">
+                <input type="text" id="reg-user" placeholder="Novo Usuário">
+                <input type="password" id="reg-pass" placeholder="Nova Senha">
+                <button class="btn btn-primary" style="width:100%" onclick="Auth.register()">Criar Conta</button>
+                <p style="margin-top:20px; font-size:0.9rem;"><a href="#" style="color:var(--text-muted)" onclick="toggleReg()">← Voltar ao Login</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="welcome-screen" class="hidden">
+        <img src="https://i.pinimg.com/736x/c4/0b/17/c40b1793d3277df36166bf802d7b8cb9.jpg" alt="Logo Palhaço 8ANJO">
+        <p style="font-size: 1.5rem; font-weight: 300;">Bem-Vindo, <span id="welcome-user-display" style="color:var(--accent); font-weight:600; text-transform: uppercase;"></span></p>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 10px;">Carregando ambiente...</p>
+    </div>
+    
+    <aside id="main-sidebar" style="opacity: 0; transition: opacity 0.5s ease-in, transform 0.3s ease;">
+        <div class="brand">
+            <img src="https://i.pinimg.com/736x/c4/0b/17/c40b1793d3277df36166bf802d7b8cb9.jpg" alt="Logo"> 
+            <span>8ANJO <small style="font-size:0.7rem; color:var(--text-muted); display:block; line-height:1">SISTEMA DE VENDAS</small></span>
+        </div>
+        <nav>
+            <button onclick="Router.go('home')" class="active" id="nav-home"><i class="fas fa-chart-pie"></i> Dashboard</button>
+            <button onclick="Router.go('vendas')" id="nav-vendas"><i class="fas fa-cart-plus"></i> Nova Venda</button>
+            <button onclick="Router.go('encomendas')" id="nav-encomendas"><i class="fas fa-clipboard-list"></i> Encomendas</button>
+            <button onclick="Router.go('craft')" id="nav-craft"><i class="fas fa-hammer"></i> Calculadora</button>
+            <div style="height: 1px; background: var(--glass-border); margin: 10px 20px;"></div>
+            <button onclick="Router.go('produtos')" id="nav-produtos" class="admin-only hidden"><i class="fas fa-box-open"></i> Produtos</button>
+            <button onclick="Router.go('faccoes')" id="nav-faccoes" class="admin-only hidden"><i class="fas fa-users"></i> Facções</button>
+            <button onclick="Router.go('admin')" id="nav-admin" class="admin-only hidden"><i class="fas fa-cogs"></i> Painel Admin</button>
+            <button onclick="Router.go('resumo')" id="nav-resumo" class="admin-only hidden"><i class="fas fa-chart-line"></i> Resumo Geral</button>
+            <div style="flex:1"></div>
+            <button onclick="Auth.logout()" style="color: var(--danger);"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </nav>
+        <div style="padding: 20px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid var(--glass-border); background: rgba(0,0,0,0.2);">
+            <i class="fas fa-user-circle"></i> &nbsp; <span id="current-user-display" style="color:var(--text-main); font-weight:600">...</span>
+        </div>
+    </aside>
+
+    <main style="opacity: 0; transition: opacity 0.5s ease-in;">
+        <button id="mobile-menu-btn" onclick="App.toggleSidebar()"><i class="fas fa-bars"></i></button>
+
+        <section id="page-home" class="animate-in">
+            <h1 class="page-title">Dashboard Geral</h1>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase; letter-spacing:1px;">Faturamento Total</div>
+                    <div class="kpi-val" style="color:var(--success); text-shadow: 0 0 20px var(--success-glow);" id="dash-faturamento">R$ 0,00</div>
+                    <i class="fas fa-wallet" style="position:absolute; right:20px; top:20px; font-size:2rem; opacity:0.1; color:white;"></i>
+                </div>
+                <div class="kpi-card">
+                    <div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase; letter-spacing:1px;">Vendas Realizadas</div>
+                    <div class="kpi-val" style="color:var(--text-main)" id="dash-count">0</div>
+                    <i class="fas fa-shopping-bag" style="position:absolute; right:20px; top:20px; font-size:2rem; opacity:0.1; color:white;"></i>
+                </div>
+                <div class="kpi-card">
+                    <div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase; letter-spacing:1px;">Ticket Médio</div>
+                    <div class="kpi-val" style="color:var(--accent); text-shadow: 0 0 20px var(--accent-glow);" id="dash-ticket">R$ 0,00</div>
+                    <i class="fas fa-chart-line" style="position:absolute; right:20px; top:20px; font-size:2rem; opacity:0.1; color:white;"></i>
+                </div>
+            </div>
+            <div class="card">
+                <h3><i class="fas fa-filter"></i> Filtros de Visualização</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div><label>Filtrar Vendedor</label><select id="dash-filter-vendedor" onchange="Dashboard.render()" style="margin-bottom: 0;"><option value="all">Todos os Vendedores</option></select></div>
+                    <div><label>Período de Análise</label><select id="dash-filter-periodo" onchange="Dashboard.render()" style="margin-bottom: 0;"><option value="all">Total Histórico</option><option value="7d">Últimos 7 Dias</option><option value="30d">Últimos 30 Dias</option><option value="90d">Últimos 90 Dias</option></select></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-vendas" class="hidden animate-in">
+            <h1 class="page-title">Nova Venda</h1>
+            <div id="venda-member-alert" class="member-alert hidden"><i class="fas fa-lock"></i> Modo Leitura: Você não tem permissão para registrar vendas.</div>
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;" class="two-col-grid">
+                <div class="card">
+                    <h3><i class="fas fa-edit"></i> Dados da Venda</h3>
+                    <div>
+                        <label>Método de Pagamento</label>
+                        <select id="venda-metodo-pagamento" onchange="Vendas.renderCart()">
+                            <option value="limpo">Dinheiro Limpo (Padrão)</option>
+                            <option value="sujo" style="color:var(--danger); font-weight:bold;">Dinheiro Ilegal (x1.3)</option>
+                        </select>
+                        <label>Tipo de Cliente</label>
+                        <select id="venda-tipo-cliente" onchange="Vendas.toggleClientType()">
+                            <option value="individual">Cliente Individual</option>
+                            <option value="faccao">Facção Registrada</option>
+                        </select>
+                        <div id="venda-cliente-individual" class="input-group">
+                            <label>Nome do Cliente</label><input type="text" id="venda-nome-individual" placeholder="Ex: João da Silva" style="margin-bottom:0">
+                        </div>
+                        <div id="venda-cliente-faccao" class="input-group hidden">
+                            <label>Selecione a Facção</label><select id="venda-faccao-select" onchange="Vendas.applyDiscount()"></select>
+                            <label style="margin-top:10px">Membro da Facção</label><input type="text" id="venda-nome-membro" placeholder="Nome do integrante" style="margin-bottom:0">
+                        </div>
+                        <label>Desconto Aplicável</label>
+                        <select id="venda-desconto" onchange="Vendas.applyDiscount()">
+                            <option value="0">Sem Desconto (0%)</option>
+                            <option value="0.10">Parceria (10%)</option>
+                        </select>
+                        <div id="nkt-discount-msg" class="hidden" style="font-size:0.8rem; color:var(--accent); margin-top:-10px; margin-bottom:15px;"><i class="fas fa-info-circle"></i> Desconto de 25% aplicado automaticamente (NKT).</div>
+                        <div style="height:1px; background:var(--glass-border); margin: 20px 0;"></div>
+                        <label>Produto</label><select id="venda-produto-select"></select>
+                        <label>Quantidade</label>
+                        <div style="display:flex; gap:10px;"><input type="number" id="venda-qtd" value="1" min="1" style="margin-bottom:0"><button class="btn btn-primary" onclick="Vendas.addCart()" style="white-space:nowrap"><i class="fas fa-plus"></i> Add</button></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-shopping-cart"></i> Carrinho Atual</h3>
+                    <div class="table-responsive" style="min-height: 200px;">
+                        <table id="cart-table">
+                            <thead><tr><th>Produto</th><th>Qtd</th><th>Preço Unit.</th><th>Desc.</th><th>Subtotal</th><th></th></tr></thead><tbody></tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top: 25px; padding-top:20px; border-top: 1px solid var(--glass-border); display:flex; justify-content:space-between; align-items:center; flex-wrap: wrap; gap: 10px;">
+                        <div style="font-size: 0.9rem; color: var(--text-muted)">Confira os itens.</div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 0.9rem; color:var(--text-muted)">TOTAL A PAGAR</div>
+                            <span id="cart-total" style="color:var(--success); font-size: 2rem; font-weight: 700; text-shadow:0 0 15px var(--success-glow)">R$ 0,00</span>
+                        </div>
+                    </div>
+                    <button id="btn-finalizar-venda" class="btn btn-primary btn-success" style="width:100%; margin-top:20px; font-size:1.1rem" onclick="Vendas.finalizar()"><i class="fas fa-check-circle"></i> Confirmar Venda</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3><i class="fas fa-history"></i> Histórico Recente</h3>
+                <div style="display:flex; gap:15px; margin-top:10px; margin-bottom:20px; align-items:flex-end; flex-wrap:wrap;">
+                    <div style="flex: 2; min-width: 200px;"><input type="text" id="filter-cliente" placeholder="Buscar Cliente ou Facção..." oninput="Vendas.renderHistory()" style="margin-bottom: 0;"></div>
+                    <div style="flex: 1; min-width: 150px;"><select id="filter-periodo" onchange="Vendas.renderHistory()" style="margin-bottom:0; height: 48px;"><option value="all">Todas as Vendas</option><option value="24h">Últimas 24 Horas</option><option value="7d">Últimos 7 Dias</option><option value="30d">Últimos 30 Dias</option></select></div>
+                </div>
+                <div class="table-responsive">
+                    <table><thead><tr><th>ID</th><th>Data</th><th>Vendedor</th><th>Cliente</th><th>Valor Final</th><th>Ações</th></tr></thead><tbody id="history-table-body"></tbody></table>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-encomendas" class="hidden animate-in">
+            <h1 class="page-title">Anotar Encomenda</h1>
+            <div id="encomenda-member-alert" class="member-alert hidden"><i class="fas fa-lock"></i> Modo Leitura: Você não tem permissão para registrar encomendas.</div>
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;" class="two-col-grid">
+                <div class="card">
+                    <h3>Dados da Encomenda</h3>
+                    <div>
+                        <label>Tipo de Cliente</label><select id="encomenda-tipo-cliente" onchange="Encomendas.toggleClientType()"><option value="individual">Cliente Individual</option><option value="faccao">Facção Registrada</option></select>
+                        <div id="encomenda-cliente-individual" class="input-group"><label>Nome do Cliente</label><input type="text" id="encomenda-nome-individual" placeholder="Nome do Cliente" style="margin-bottom:0"></div>
+                        <div id="encomenda-cliente-faccao" class="input-group hidden"><label>Selecione a Facção</label><select id="encomenda-faccao-select"></select><label style="margin-top:10px">Membro da Facção</label><input type="text" id="encomenda-nome-membro" placeholder="Nome do Membro" style="margin-bottom:0"></div>
+                        <label style="color:var(--accent)">Data para Entregar</label><input type="date" id="encomenda-data-entrega" style="border-color:var(--accent)">
+                        <div style="margin-top: 20px; border-top: 1px dashed var(--glass-border); padding-top: 15px;">
+                            <label>Produto Encomendado</label><select id="encomenda-produto-select"></select>
+                            <label>Quantidade</label><div style="display:flex; gap:10px"><input type="number" id="encomenda-qtd" value="1" min="1" style="margin-bottom:0"><button class="btn btn-primary" onclick="Encomendas.addCart()">Adicionar</button></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Itens da Encomenda</h3>
+                    <div class="table-responsive">
+                        <table id="encomenda-cart-table"><thead><tr><th>Produto</th><th>Qtd</th><th>Preço Unit.</th><th>Subtotal</th><th></th></tr></thead><tbody></tbody></table>
+                    </div>
+                    <div style="margin-top: 25px; padding-top:20px; border-top: 1px solid var(--glass-border); display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-size: 0.9rem; color: var(--text-muted)">Valor aproximado.</div>
+                        <div style="text-align: right;"><div style="font-size: 0.9rem; color:var(--text-muted)">VALOR ESTIMADO</div><span id="encomenda-cart-total" style="color:var(--accent); font-size: 2rem; font-weight: 700; text-shadow:0 0 15px var(--accent-glow)">R$ 0,00</span></div>
+                    </div>
+                    <button id="btn-finalizar-encomenda" class="btn btn-primary" style="margin-top:20px; background:var(--accent); color:#000; width:100%" onclick="Encomendas.finalizar()"><i class="fas fa-paper-plane"></i> Registrar Encomenda</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-produtos" class="hidden animate-in">
+            <h1 class="page-title">Gerenciar Produtos</h1>
+            <div class="card">
+                <h3>Cadastrar / Editar Produto</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-top:20px;" class="two-col-grid">
+                    <input type="hidden" id="prod-id"><input type="text" id="prod-nome" placeholder="Nome do Produto"><input type="number" id="prod-preco" placeholder="Preço (R$)"><input type="number" id="prod-peso" placeholder="Peso (kg)" step="0.1">
+                </div>
+                <div style="margin-top:15px; background: rgba(0,0,0,0.2); padding:20px; border-radius:12px; border:1px solid var(--glass-border)">
+                    <h4 style="margin-bottom:15px; color:var(--text-muted); font-weight:500; font-size:0.9rem">MATERIAIS NECESSÁRIOS (RECEITA)</h4>
+                    <div id="mat-list-container"></div><button class="btn btn-sm" onclick="Produtos.addMatRow()" style="background:transparent; border:1px solid var(--glass-border); color:var(--text-muted); margin-top:10px; width:100%">+ Adicionar Material</button>
+                </div>
+                <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;"><button class="btn btn-danger" onclick="Produtos.limparForm()">Limpar</button><button class="btn btn-primary" onclick="Produtos.salvar()">Salvar Produto</button></div>
+            </div>
+            <div class="card">
+                <h3>Catálogo de Produtos</h3>
+                <div class="table-responsive"><table><thead><tr><th>Nome</th><th>Preço</th><th>Peso</th><th>Materiais</th><th>Ações</th></tr></thead><tbody id="prod-table-body"></tbody></table></div>
+            </div>
+        </section>
+
+        <section id="page-craft" class="hidden animate-in">
+            <h1 class="page-title">Calculadora de Craft</h1>
+            <div class="card">
+                <h3>Adicionar ao Planejamento</h3>
+                <div style="display:flex; gap:15px; flex-wrap:wrap; align-items: flex-end;">
+                    <div style="flex: 3; min-width: 250px;"><label>Selecione o Item</label><select id="craft-select" style="margin-bottom:0;"></select></div>
+                    <div style="flex: 1; min-width: 100px;"><label>Qtd.</label><input type="number" id="craft-qtd" value="1" min="1" style="margin-bottom:0;"></div>
+                    <button class="btn btn-primary" onclick="Craft.addItem()" style="height: 48px;"><i class="fas fa-plus"></i> Adicionar</button>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;" class="two-col-grid">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;"><h3><i class="fas fa-list"></i> Lista de Produção</h3><button class="btn btn-sm btn-danger" onclick="Craft.clearCart()">Limpar Tudo</button></div>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;"><table id="craft-cart-table"><thead><tr><th>Item</th><th style="text-align:center;">Qtd</th><th>Peso Unit.</th><th></th></tr></thead><tbody></tbody></table></div>
+                    <div id="craft-empty-msg" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhum item adicionado.</div>
+                </div>
+                <div class="card" style="border: 1px solid var(--accent);">
+                    <h3 style="color: var(--accent);"><i class="fas fa-box-open"></i> Materiais Totais Necessários</h3>
+                    <div style="margin-bottom:20px; background: rgba(94, 194, 231, 0.1); padding:15px; border-radius:10px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Peso Total dos Itens:</span><span id="craft-total-weight" style="font-weight:700; color:var(--text-main);">0 kg</span></div>
+                    </div>
+                    <div><h4 style="font-weight:500; color:var(--text-muted); margin-bottom:10px; font-size:0.9rem; text-transform:uppercase;">Lista Consolidada de Insumos</h4><ul id="craft-mat-list" style="list-style:none; display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:10px;"></ul></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-faccoes" class="hidden animate-in">
+            <h1 class="page-title">Gerenciar Facções</h1>
+            <div class="card">
+                <h3>Registrar Facção</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-top:20px;" class="two-col-grid">
+                    <input type="hidden" id="fac-id"><input type="text" id="fac-nome" placeholder="Nome da Facção"><input type="text" id="fac-lider" placeholder="Nome do Líder">
+                    <div style="display:flex; align-items:center; gap:10px; grid-column: 1 / 3;"><label style="margin:0; white-space:nowrap;">Cor da Facção:</label><input type="color" id="fac-cor" value="#5ec2e7" style="height:40px; padding:0 5px; width:100px; margin:0; border-radius:8px; cursor:pointer;"></div>
+                </div>
+                <div style="margin-top:20px; background: rgba(0,0,0,0.2); padding:20px; border-radius:12px; border:1px solid var(--glass-border)">
+                    <h4 style="margin-bottom:15px; color:var(--text-muted); font-weight:500; font-size:0.9rem">MEMBROS REGISTRADOS</h4><div id="member-list-container"></div><button class="btn btn-sm" onclick="Faccoes.addMemberRow()" style="background:transparent; border:1px solid var(--glass-border); color:var(--text-muted); margin-top:10px; width:100%">+ Adicionar Membro</button>
+                </div>
+                <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;"><button class="btn btn-danger" onclick="Faccoes.limparForm()">Limpar</button><button class="btn btn-primary" onclick="Faccoes.salvar()">Salvar Facção</button></div>
+            </div>
+            <div class="card">
+                <h3>Facções Ativas</h3>
+                <div class="table-responsive"><table><thead><tr><th>Tag</th><th>Facção</th><th>Líder</th><th>Qtd Membros</th><th>Ações</th></tr></thead><tbody id="fac-table-body"></tbody></table></div>
+            </div>
+        </section>
+
+        <section id="page-admin" class="hidden animate-in">
+            <h1 class="page-title">Painel Administrativo</h1>
+            <div class="card" style="border-left: 4px solid var(--accent);">
+                <h3><i class="fas fa-chart-line"></i> Relatórios Discord</h3>
+                <p style="margin-bottom:20px; color:var(--text-muted)">Envie relatórios consolidados diretamente para o canal da staff.</p>
+                <div style="display:flex; gap: 15px; flex-wrap:wrap;">
+                    <button class="btn btn-primary" style="background:var(--success); flex:1; min-width: 120px;" onclick="Reports.generateAndSend('daily')">Diário</button>
+                    <button class="btn btn-primary" style="background:var(--accent-hover); flex:1; min-width: 120px;" onclick="Reports.generateAndSend('weekly')">Semanal</button>
+                    <button class="btn btn-primary" style="background:var(--danger); flex:1; min-width: 120px;" onclick="Reports.generateAndSend('monthly')">Mensal</button>
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:25px; margin-top:25px;" class="two-col-grid">
+                <div class="card" style="margin-bottom:0">
+                    <h3><i class="fas fa-user-shield"></i> Usuários do Sistema</h3>
+                    <div style="padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--glass-border);">
+                        <input type="hidden" id="user-id-edit">
+                        
+                        <input type="text" id="user-username" placeholder="Novo Usuário" required>
+                        <input type="password" id="user-password" placeholder="Senha (Deixe vazio se não quiser alterar)">
+                        <select id="user-role">
+                            <option value="membro">Membro (Restrito)</option>
+                            <option value="vendedor">Vendedor</option>
+                            <option value="admin">Admin / Gerente</option>
+                        </select>
+                        <div style="display:flex; gap:10px; margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="Users.save()" style="flex:1">Salvar Usuário</button><button class="btn btn-danger btn-sm" onclick="Users.clearForm()">Limpar</button></div>
+                    </div>
+                    <div style="max-height:300px; overflow-y:auto;" class="table-responsive"><table><thead><tr><th>Usuário</th><th>Função</th><th>Ações</th></tr></thead><tbody id="user-table-body"></tbody></table></div>
+                </div>
+                <div class="card" style="margin-bottom:0; border-color:var(--danger);">
+                    <h3 style="color:var(--danger)"><i class="fas fa-skull"></i> Zona de Perigo</h3>
+                    <p style="margin-bottom:20px; font-size:0.9rem; color:var(--text-muted);">Ações irreversíveis de banco de dados.</p>
+                    <div style="padding: 20px; border-radius: 12px; background: rgba(239, 71, 111, 0.05); border: 1px dashed var(--danger);">
+                        <h4 style="color:var(--danger); margin-bottom:10px;">Wipe de Vendas</h4>
+                        <p style="font-size: 0.85rem; margin-bottom:15px; color:var(--text-muted)">Exclui permanentemente todo o histórico de vendas e zera o faturamento.</p>
+                        <button class="btn btn-danger" style="width: 100%;" onclick="Vendas.resetSales()">⚠️ EXECUTAR WIPE</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-resumo" class="hidden animate-in">
+            <div style="margin-bottom: 20px;">
+                <h1 class="page-title" style="margin-bottom:15px;">Resumo Geral</h1>
+                <p style="color:var(--text-muted); margin-top:-10px; margin-bottom:20px;">Visão geral das vendas da facção</p>
+                <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                    <div class="kpi-card" style="border-left: 4px solid var(--accent);"><div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase;">Total Vendido</div><div class="kpi-val" id="resumo-total-vendido">R$ 0,00</div></div>
+                    <div class="kpi-card" style="border-left: 4px solid var(--success);"><div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase;">Total Recebido</div><div class="kpi-val" id="resumo-total-recebido">R$ 0,00</div></div>
+                    <div class="kpi-card" style="border-left: 4px solid var(--danger);"><div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase;">A Receber (Estimado)</div><div class="kpi-val" id="resumo-a-receber">R$ 0,00</div></div>
+                </div>
+            </div>
+            <div class="resumo-container">
+                <div class="resumo-filters card">
+                    <h3><i class="fas fa-filter"></i> Filtros</h3>
+                    <div class="filter-group">
+                        <label>Período</label>
+                        <div style="display:flex; gap:5px; flex-direction:column;"><input type="date" id="resumo-date-start" style="margin:0; padding:8px; font-size:0.85rem;"><input type="date" id="resumo-date-end" style="margin:0; padding:8px; font-size:0.85rem;"></div>
+                        <div style="display:flex; gap:5px; margin-top:5px;"><button class="btn btn-sm" onclick="Resumo.setPeriod('7d')" style="flex:1; background:rgba(255,255,255,0.05);">7 Dias</button><button class="btn btn-sm" onclick="Resumo.setPeriod('15d')" style="flex:1; background:rgba(255,255,255,0.05);">15 Dias</button></div>
+                    </div>
+                    <div class="filter-group"><label>Vendedor(es)</label><div class="checkbox-list" id="resumo-filter-vendedores"></div></div>
+                    <div class="filter-group"><label>Facção(ões)</label><div class="checkbox-list" id="resumo-filter-faccoes"></div></div>
+                    <div class="filter-group"><label>Produto(s)</label><div class="checkbox-list" id="resumo-filter-produtos"></div></div>
+                    <button class="btn btn-primary" onclick="Resumo.render()" style="width:100%; margin-top:10px;">Aplicar Filtros</button>
+                    <button class="btn btn-sm" onclick="Resumo.clearFilters()" style="width:100%; margin-top:5px; background:transparent; border:1px solid var(--glass-border);">Limpar Filtros</button>
+                </div>
+                <div class="resumo-content">
+                    <div class="card" style="height: 100%;">
+                        <h3 style="margin-bottom:5px;">Dados Consolidados</h3>
+                        <div class="resumo-grid-tables">
+                            <div class="mini-table-container"><div class="table-header">Clientes (Top 10)</div><div class="table-scroll"><table class="compact-table"><thead><tr><th>Cliente</th><th style="text-align:right;">Total R$</th></tr></thead><tbody id="resumo-table-clientes"></tbody></table></div></div>
+                            <div class="mini-table-container"><div class="table-header">Produtos Vendidos</div><div class="table-scroll"><table class="compact-table"><thead><tr><th>Produto</th><th>Qtd</th><th style="text-align:right;">Total R$</th></tr></thead><tbody id="resumo-table-produtos"></tbody></table></div></div>
+                            <div class="mini-table-container full-width"><div class="table-header">Histórico Filtrado</div><div class="table-scroll"><table class="compact-table"><thead><tr><th>Data</th><th>Facção/Cliente</th><th>Valor (R$)</th><th>Vendedor</th></tr></thead><tbody id="resumo-table-historico"></tbody></table></div></div>
+                            <div class="mini-table-container"><div class="table-header">Total por Facção</div><div class="table-scroll"><table class="compact-table"><thead><tr><th>Facção</th><th style="text-align:right;">Total R$</th></tr></thead><tbody id="resumo-table-faccoes"></tbody></table></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <div id="sale-details-modal" class="modal hidden">
+        <div class="modal-content animate-in">
+            <span class="modal-close" onclick="Vendas.closeModal()">&times;</span>
+            <h2 style="margin-bottom: 5px; font-weight: 600; color:var(--accent)">Detalhes da Venda</h2>
+            <div style="font-size:0.9rem; color:var(--text-muted); margin-bottom:20px;">ID: #<span id="modal-sale-id"></span></div>
+            <div class="modal-info" style="display:grid; grid-template-columns:1fr 1fr; gap:20px; padding-bottom:20px; margin-bottom:20px;">
+                <div><label>Data</label> <span id="modal-sale-date" style="color:var(--text-main)"></span></div>
+                <div><label>Vendedor</label> <span id="modal-sale-vendedor" style="color:var(--text-main)"></span></div>
+                <div style="grid-column: 1 / 3;"><label>Cliente / Facção</label> <span id="modal-sale-cliente" style="font-weight:600; font-size:1.1rem; color:var(--text-main)"></span></div>
+            </div>
+            <div style="background: rgba(0,0,0,0.2); border-radius:12px; padding:15px; margin-bottom:20px;" class="table-responsive">
+                <table id="modal-itens-table" style="margin-top:0;"><thead><tr><th>Produto</th><th>Qtd</th><th>Preço</th><th>Desc.</th><th>Total</th></tr></thead><tbody></tbody></table>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 0.9rem; color:var(--text-muted);">Subtotal: <span id="modal-total-bruto"></span></div>
+                <div style="font-size: 0.9rem; color:var(--danger);">Descontos: -<span id="modal-desconto-aplicado"></span></div>
+                <div style="font-size: 2rem; font-weight: 700; margin-top: 5px; color:var(--success); text-shadow:0 0 15px var(--success-glow);"><span id="modal-total-final"></span></div>
+            </div>
+            <div id="modal-admin-actions" style="margin-top: 20px; padding-top:20px; border-top:1px solid var(--glass-border)" class="hidden">
+                <button class="btn btn-danger btn-sm" onclick="Vendas.excluirVendaConfirm()" style="width:100%">Excluir Registro (Admin)</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-info">Sistema 8ANJO v2.3 • By Dedé</div>
+
+<script>
+    // === CONFIGURAÇÃO GERAL E CORES DOS EMBEDS ===
+    const SUPABASE_URL = 'https://zppddrakvblegpcnknar.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwcGRkcmFrdmJsZWdwY25rbmFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU4NTU1MDksImV4cCI6MjA4MTQzMTUwOX0.J4y1PjBpYLFOJDA9BFmInAbnHRGgtJd99gOQFiF_I7I';
+    
+    const DISCORD_COLORS = {
+        SUCCESS: 3066993,  // Verde (Venda Limpa)
+        DANGER: 15548997,  // Vermelho (Venda Suja)
+        WARNING: 16753920, // Laranja (Encomendas)
+        INFO: 3447003      // Azul Escuro (Relatórios)
+    };
+
+    // Webhooks
+    const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1449818655901880360/LFcqZAH1g5O6GnWLJnGbnKV4l6szYrkKIrGGAgNkZ_Hv2ob02clVgpYWY8c6favkECsM'; 
+    const DISCORD_ORDER_WEBHOOK_URL = 'https://discord.com/api/webhooks/1449933219356086474/KWYukPeyEvTMyzu31KOmZxUguOJqlbJUW16h7kzr8zS0ShQ0QhkdGvP18n-kdxkJWhFv'; 
+    const DISCORD_REPORT_WEBHOOK_URL = 'https://discord.com/api/webhooks/1449819021967884443/bCqtFsBn6IrVAYyl5vG6FjGEPSbv0qC9ET83_-jin_9HQ9g1jdeqpt-JpzRc5z_7_rI-'; 
+    
+    // ID do Cargo para marcar nas encomendas
+    const DISCORD_VENDAS_ROLE_ID = '1449933860828876830';
+
+    // Inicializa Supabase
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // === UTILITÁRIOS ===
+    const formatBRL = (value) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const now = () => new Date();
+    const getTimeAgo = (period) => {
+        const nowTime = now().getTime();
+        if (period === '24h') return nowTime - (24 * 60 * 60 * 1000);
+        if (period === '7d') return nowTime - (7 * 24 * 60 * 60 * 1000);
+        if (period === '30d') return nowTime - (30 * 24 * 60 * 60 * 1000);
+        return 0; 
+    };
+    
+    // Helper de envio Discord
+    const sendDiscordMessage = async (url, payload) => {
+        if (!url) { console.error("Webhook URL não configurada."); return; }
+        try {
+            await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            console.log("Notificação enviada com sucesso.");
+        } catch (error) {
+            console.error("Erro ao enviar notificação Discord:", error);
+        }
+    };
+
+    // === REFERENCIAS DE CRAFT (OBFUSCADAS) ===
+    const produtosReference = [ 
+        { nome:"SIG", valor:410000, peso:7.75, insumos: {"Vidro":225,"Plástico":225,"Engrenagem":10,"QBZ-95":1,"Upgrade Fuzil MK2":1} }, 
+        { nome:"G36", valor:320000, peso:7.75, insumos: {"Tubo de Plástico":5,"Fios de Cobre":5,"Sucata de Metal":537,"Borracha":350,"Alumínio":250,"Parafusos Pequenos":5,"Cobre":300,"Peças de Armas":5,"Corpo de Rifle":1} }, 
+        { nome:"Empunhadura", valor:3500, peso:1, insumos: {"Fita Adesiva":1,"Borracha":25,"Plástico":25,"Componentes Eletrônicos":1} }, 
+        { nome:"Silenciador", valor:9500, peso:1, insumos: {"Fita Adesiva":1,"Plástico":50,"Garrafa Vazia":1,"Cobre":25,"Fita Isolante":1,"Pasta de Dente":2} }, 
+        { nome:"Pente Estendido", valor:9500, peso:1, insumos: {"Fita Adesiva":2,"Fita Isolante":2,"Plástico":50,"Borracha":50,"Alumínio":35} }, 
+        { nome:"Mira Holográfica", valor:6500, peso:1, insumos: {"Fita Adesiva":1,"Vidro":25,"Plástico":25,"Bateria AA+":1} }, 
+        { nome:"Lanterna Tática", valor:3500, peso:1, insumos: {"Fita Isolante":1,"Vidro":25,"Plástico":25,"Bateria AA":1} }, 
+        /* OBFUSCAÇÃO DE NOME */
+        { nome:"Seringa de C.", valor:1200, peso:0.25, insumos: {"Acetona":0.5,"Carreira de C.":0.5} }
+    ];
+    const craftsReference = [ 
+        { nome:"Bateria AA", peso:0.15, local:"Loja de Penhores", insumos:{"R$ Ilegal":585} }, 
+        { nome:"Bateria AA+", peso:0.25, local:"Loja de Penhores", insumos:{"R$ Ilegal":715} }, 
+        /* OBFUSCAÇÃO DE NOME */
+        { nome:"C4", peso:1.25, local:"Lester", insumos:{"Plástico":15,"Vidro":5,"Explosiv.":7,"Lixo Eletrônico":1,"Fita Adesiva":1} }, 
+        { nome:"Componentes Eletrônicos", peso:0.35, local:"Loja de Penhores", insumos:{"R$ Ilegal":975} }, 
+        /* OBFUSCAÇÃO DE NOME */
+        { nome:"Explosiv.", peso:0.45, local:"Lester", insumos:{"Fita Adesiva":1,"Frasco de Pólv.":2,"Plástico":3} }, 
+        { nome:"Fita Adesiva", peso:0.15, local:"Loja de Penhores", insumos:{"R$ Ilegal":115} }, 
+        { nome:"Fita Isolante", peso:0.15, local:"Loja de Penhores", insumos:{"R$ Ilegal":145} }, 
+        /* OBFUSCAÇÃO DE NOME */
+        { nome:"Frasco de Pólv.", peso:0.10, local:"Loja de Penhores", insumos:{"R$ Ilegal":125} }, 
+        { nome:"Kit de Reparo (Azul)", peso:3.75, local:"Lester", insumos:{"Placas de Trânsito":2,"Chapa de Metal":2,"Cobre":20,"Fita Adesiva":2,"Alumínio":25} }, 
+        { nome:"Kit de Reparo (Verde)", peso:3.25, local:"Lester", insumos:{"Placas de Trânsito":1,"Chapa de Metal":1,"Cobre":10,"Fita Adesiva":1,"Alumínio":12} }, 
+        { nome:"Lixo Eletrônico", peso:0.65, local:"Loja de Penhores", insumos:{"R$ Ilegal":715} }, 
+        { nome:"Parafusos", peso:0.45, local:"Loja de Penhores", insumos:{"R$ Ilegal":115} }, 
+        { nome:"Placas de Trânsito", peso:0.60, local:"Loja de Penhores", insumos:{"R$ Ilegal":355} }, 
+        { nome:"Pasta de Dente", peso:0.15, local:"Loja de Penhores", insumos:{"R$ Ilegal":455} }, 
+        { nome:"Porcas de Parafuso", peso:0.45, local:"Loja de Penhores", insumos:{"R$ Ilegal":115} }, 
+        { nome:"Chapa de Metal", peso:0.65, local:"Loja de Penhores", insumos:{"R$ Ilegal":355} }, 
+        { nome:"Lona", peso:0.60, local:"Loja de Penhores", insumos:{"R$ Ilegal":355} }, 
+        { nome:"Fios de Cobre", peso:0.45, local:"Esgoto", insumos:{"Sucata de Metal":50,"R$ Ilegal":200} }, 
+        { nome:"Parafusos Pequenos", peso:0.45, local:"Esgoto", insumos:{"Sucata de Metal":50,"R$ Ilegal":200} }
+    ].sort((a,b)=>a.nome.localeCompare(b.nome));
+
+    // === BANCO DE DADOS HÍBRIDO ===
+    const localCache = { usuarios: [], produtos: [], faccoes: [], vendas: [], encomendas: [] };
+
+    const DB = {
+        loadAll: async () => {
+            const [r1, r2, r3, r4, r5] = await Promise.all([
+                supabase.from('usuarios').select('*'), supabase.from('produtos').select('*'),
+                supabase.from('faccoes').select('*'), supabase.from('vendas').select('*'),
+                supabase.from('encomendas').select('*')
+            ]);
+            if(r1.data) localCache.usuarios = r1.data;
+            if(r2.data) localCache.produtos = r2.data;
+            if(r3.data) localCache.faccoes = r3.data;
+            if(r4.data) localCache.vendas = r4.data;
+            if(r5.data) localCache.encomendas = r5.data;
+        },
+        getUsuarios: () => localCache.usuarios,
+        getProdutos: () => localCache.produtos,
+        getFaccoes: () => localCache.faccoes,
+        getVendas: () => localCache.vendas,
+        getEncomendas: () => localCache.encomendas,
+        add: async (table, item) => {
+            const { error } = await supabase.from(table).insert([item]);
+            if (error) { console.error(error); alert("Erro ao salvar no banco!"); return false; }
+            localCache[table].push(item); return true;
+        },
+        update: async (table, id, updates) => {
+            const { error } = await supabase.from(table).update(updates).eq('id', id);
+            if (error) { console.error(error); alert("Erro ao atualizar!"); return false; }
+            const idx = localCache[table].findIndex(x => x.id == id);
+            if (idx !== -1) localCache[table][idx] = { ...localCache[table][idx], ...updates };
+            return true;
+        },
+        delete: async (table, id) => {
+            const { error } = await supabase.from(table).delete().eq('id', id);
+            if (error) { console.error(error); alert("Erro ao excluir!"); return false; }
+            localCache[table] = localCache[table].filter(x => x.id != id);
+            return true;
+        },
+        wipeSales: async () => {
+             const { error } = await supabase.from('vendas').delete().neq('id', 0);
+             if(!error) localCache.vendas = [];
+        }
+    };
+
+    let currentSaleId = null;
+
+    // === AUTH ===
+    const Auth = {
+        user: null,
+        login: async () => {
+            const btn = document.querySelector('#login-box button');
+            if(btn) { btn.disabled = true; btn.innerText = "Conectando..."; }
+            await DB.loadAll();
+            const u = document.getElementById('log-user').value;
+            const p = document.getElementById('log-pass').value;
+            const foundUser = DB.getUsuarios().find(x => x.user === u && x.pass === p);
+            
+            if(foundUser) {
+                Auth.user = foundUser;
+                document.getElementById('welcome-user-display').textContent = Auth.user.user;
+                document.getElementById('current-user-display').textContent = `${Auth.user.user} (${Auth.user.role})`;
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('welcome-screen').classList.remove('hidden');
+                setTimeout(() => { document.getElementById('welcome-screen').classList.add('fade-out'); }, 1500); 
+                setTimeout(() => {
+                    document.getElementById('welcome-screen').classList.add('hidden');
+                    document.querySelector('aside').style.opacity = 1; document.querySelector('main').style.opacity = 1;
+                    if (Auth.user.role === 'admin') document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                    else document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+                    App.init();
+                }, 2000);
+            } else {
+                alert('Usuário/Senha incorretos ou erro de conexão.');
+                if(btn) { btn.disabled = false; btn.innerText = "Acessar Sistema"; }
+            }
+        },
+        register: async () => {
+            const u = document.getElementById('reg-user').value;
+            const p = document.getElementById('reg-pass').value;
+            if(!u || !p) return alert('Preencha usuário e senha.');
+            if (DB.getUsuarios().find(x => x.user === u)) return alert('Usuário já existe.');
+            // === MUDANÇA: AGORA REGISTRA COMO 'membro' POR PADRÃO ===
+            const { error } = await supabase.from('usuarios').insert([{user: u, pass: p, role: 'membro'}]);
+            if(error) { alert('Erro ao registrar: ' + error.message); return; }
+            alert('Conta criada! Faça login.'); toggleReg(); 
+        },
+        logout: () => { location.reload(); },
+        checkAdmin: () => Auth.user && Auth.user.role === 'admin',
+        canSell: () => Auth.user && (Auth.user.role === 'admin' || Auth.user.role === 'vendedor')
+    };
+
+    const toggleReg = () => { document.getElementById('login-form').classList.toggle('hidden'); document.getElementById('reg-form').classList.toggle('hidden'); };
+
+    // === ROUTER ===
+    const Router = {
+        go: (pageId) => {
+            document.querySelectorAll('main section').forEach(section => section.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+            const target = document.getElementById(`page-${pageId}`);
+            if (target) target.classList.remove('hidden');
+            const navBtn = document.getElementById(`nav-${pageId}`);
+            if (navBtn) navBtn.classList.add('active');
+            
+            if (pageId === 'home') Dashboard.render();
+            else if (pageId === 'vendas') Vendas.init();
+            else if (pageId === 'encomendas') Encomendas.init(); 
+            else if (pageId === 'produtos') Produtos.render();
+            else if (pageId === 'craft') Craft.init();
+            else if (pageId === 'faccoes') Faccoes.render();
+            else if (pageId === 'admin') Users.render(); 
+            else if (pageId === 'resumo') {
+                if (!Auth.checkAdmin()) { alert("Acesso Negado."); return Router.go('home'); }
+                Resumo.init();
+            }
+            document.getElementById('main-sidebar').classList.remove('active');
+            document.getElementById('mobile-overlay').classList.remove('active');
+            document.querySelector('main').scrollTo(0, 0);
+        }
+    };
+
+    // === USERS ===
+    const Users = {
+        render: () => {
+            const tbody = document.getElementById('user-table-body');
+            tbody.innerHTML = DB.getUsuarios().map(u => {
+                const isMe = (Auth.user.user === u.user);
+                // Botão de Deletar apenas se não for o próprio usuário
+                const deleteBtn = !isMe ? `<button class="btn btn-danger btn-sm" onclick="Users.excluir(${u.id})"><i class="fas fa-trash"></i></button>` : '';
+                // Botão de Editar
+                const editBtn = `<button class="btn btn-sm" style="background:var(--accent); margin-right:5px;" onclick="Users.editar(${u.id})"><i class="fas fa-edit"></i></button>`;
+                
+                return `<tr><td>${u.user}</td><td>${u.role}</td><td>${editBtn}${deleteBtn}</td></tr>`;
+            }).join('');
+        },
+        editar: (id) => {
+            const u = DB.getUsuarios().find(x => x.id == id);
+            if (!u) return;
+            // Preenche o formulário com dados existentes
+            document.getElementById('user-id-edit').value = u.id;
+            document.getElementById('user-username').value = u.user;
+            document.getElementById('user-role').value = u.role;
+            // Senha deixamos vazia para não sobrescrever sem querer (só muda se o admin digitar)
+            document.getElementById('user-password').value = ''; 
+            document.querySelector('#page-admin h3').scrollIntoView({ behavior: 'smooth' });
+        },
+        save: async () => {
+            const id = document.getElementById('user-id-edit').value;
+            const u = document.getElementById('user-username').value;
+            const p = document.getElementById('user-password').value;
+            const r = document.getElementById('user-role').value;
+            
+            if (!u || !r) return alert('Dados incompletos.');
+
+            // Verifica se está EDITANDO (tem ID) ou CRIANDO (sem ID)
+            if (id) {
+                // UPDATE
+                const updates = { user: u, role: r };
+                if (p && p.trim() !== '') updates.pass = p; // Só atualiza senha se preenchido
+                await DB.update('usuarios', id, updates);
+                alert('Usuário atualizado com sucesso!');
+            } else {
+                // CREATE
+                await supabase.from('usuarios').insert([{ user: u, pass: p, role: r }]);
+                alert('Novo usuário criado com sucesso!');
+            }
+
+            await DB.loadAll(); 
+            Users.render();
+            Users.clearForm();
+        },
+        excluir: async (id) => { if(confirm("Excluir usuário?")) { await DB.delete('usuarios', id); Users.render(); } },
+        clearForm: () => { 
+            document.getElementById('user-id-edit').value = ''; // Limpa ID oculto
+            document.getElementById('user-username').value = ''; 
+            document.getElementById('user-password').value = ''; 
+            document.getElementById('user-role').value = 'membro';
+        }
+    };
+
+    // === PRODUTOS ===
+    const Produtos = {
+        addMatRow: (nome='', qtd='') => {
+            const div = document.createElement('div'); div.className = 'mat-row';
+            div.innerHTML = `<input type="text" placeholder="Material" class="mat-nome" value="${nome}"><input type="number" placeholder="Qtd" class="mat-qtd" value="${qtd}"><button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>`;
+            document.getElementById('mat-list-container').appendChild(div);
+        },
+        salvar: async () => {
+            const id = document.getElementById('prod-id').value;
+            const nome = document.getElementById('prod-nome').value;
+            const preco = Number(document.getElementById('prod-preco').value);
+            const peso = Number(document.getElementById('prod-peso').value);
+            const mats = [];
+            document.querySelectorAll('.mat-row').forEach(row => {
+                const mNome = row.querySelector('.mat-nome').value;
+                const mQtd = Number(row.querySelector('.mat-qtd').value);
+                if(mNome && mQtd > 0) mats.push({nome: mNome, qtd: mQtd});
+            });
+            if(!nome || preco <= 0) return alert('Preencha nome e preço.');
+            const prodId = id ? Number(id) : Date.now();
+            const item = { id: prodId, nome, preco, peso, mats };
+            if(id) await DB.update('produtos', prodId, item); else await DB.add('produtos', item);
+            Produtos.limparForm(); Produtos.render(); alert('Produto salvo!');
+        },
+        editar: (id) => {
+            const p = DB.getProdutos().find(x => x.id == id);
+            document.getElementById('prod-id').value = p.id; document.getElementById('prod-nome').value = p.nome;
+            document.getElementById('prod-preco').value = p.preco; document.getElementById('prod-peso').value = p.peso;
+            document.getElementById('mat-list-container').innerHTML = '';
+            if(p.mats) p.mats.forEach(m => Produtos.addMatRow(m.nome, m.qtd));
+        },
+        excluir: async (id) => { if(confirm('Excluir produto?')) { await DB.delete('produtos', id); Produtos.render(); } },
+        limparForm: () => {
+            document.getElementById('prod-id').value = ''; document.getElementById('prod-nome').value = '';
+            document.getElementById('prod-preco').value = ''; document.getElementById('prod-peso').value = '';
+            document.getElementById('mat-list-container').innerHTML = '';
+        },
+        render: () => {
+            document.getElementById('prod-table-body').innerHTML = DB.getProdutos().map(p => `
+                <tr><td>${p.nome}</td><td>${formatBRL(p.preco)}</td><td>${p.peso} kg</td><td>${p.mats ? p.mats.length : 0} mats</td>
+                <td><button class="btn btn-sm" style="background:var(--accent)" onclick="Produtos.editar(${p.id})"><i class="fas fa-edit"></i></button>
+                <button class="btn btn-danger btn-sm" onclick="Produtos.excluir(${p.id})"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+        }
+    };
+
+    // === VENDAS ===
+    const Vendas = {
+        cart: [],
+        init: () => {
+            const produtos = DB.getProdutos(); const faccoes = DB.getFaccoes();
+            document.getElementById('venda-produto-select').innerHTML = produtos.map(p => `<option value="${p.id}" data-price="${p.preco}">${p.nome} (${formatBRL(p.preco)})</option>`).join('');
+            document.getElementById('venda-faccao-select').innerHTML = faccoes.map(f => `<option value="${f.nome}" style="color:${f.cor}; font-weight:bold">${f.nome}</option>`).join('');
+            Vendas.toggleClientType(); Vendas.applyDiscount(); Vendas.renderCart(); Vendas.renderHistory();
+
+            // Bloqueio visual para Membros
+            if(!Auth.canSell()) {
+                document.getElementById('venda-member-alert').classList.remove('hidden');
+                document.getElementById('btn-finalizar-venda').classList.add('disabled-btn');
+                document.getElementById('btn-finalizar-venda').innerText = "Bloqueado (Apenas Leitura)";
+            } else {
+                document.getElementById('venda-member-alert').classList.add('hidden');
+                document.getElementById('btn-finalizar-venda').classList.remove('disabled-btn');
+                document.getElementById('btn-finalizar-venda').innerHTML = '<i class="fas fa-check-circle"></i> Confirmar Venda';
+            }
+        },
+        toggleClientType: () => {
+            const type = document.getElementById('venda-tipo-cliente').value;
+            if (type === 'faccao') { document.getElementById('venda-cliente-individual').classList.add('hidden'); document.getElementById('venda-cliente-faccao').classList.remove('hidden'); }
+            else { document.getElementById('venda-cliente-individual').classList.remove('hidden'); document.getElementById('venda-cliente-faccao').classList.add('hidden'); }
+            Vendas.applyDiscount();
+        },
+        applyDiscount: () => {
+            const type = document.getElementById('venda-tipo-cliente').value;
+            const faccaoNome = document.getElementById('venda-faccao-select').value;
+            const descSelect = document.getElementById('venda-desconto');
+            let discountRate = 0;
+            if (type === 'faccao' && faccaoNome === 'NKT') { discountRate = 0.25; descSelect.value = "0"; descSelect.disabled = true; document.getElementById('nkt-discount-msg').classList.remove('hidden'); }
+            else { discountRate = Number(descSelect.value); descSelect.disabled = false; document.getElementById('nkt-discount-msg').classList.add('hidden'); }
+            Vendas.cart = Vendas.cart.map(item => {
+                const totalBruto = item.price * item.qtd; const valorDesconto = totalBruto * discountRate;
+                return { ...item, discount_rate: discountRate, total_bruto: totalBruto, valor_desconto: valorDesconto, subtotal: totalBruto - valorDesconto };
+            });
+            Vendas.renderCart();
+        },
+        addCart: () => {
+            const sel = document.getElementById('venda-produto-select');
+            if(sel.options.length === 0) return;
+            const id = Number(sel.value); const nome = sel.options[sel.selectedIndex].text.split(' (R$')[0];
+            const price = Number(sel.options[sel.selectedIndex].dataset.price); const qtd = Number(document.getElementById('venda-qtd').value);
+            if(qtd <= 0) return;
+            const type = document.getElementById('venda-tipo-cliente').value;
+            const faccaoNome = document.getElementById('venda-faccao-select').value;
+            const descSelect = document.getElementById('venda-desconto');
+            let discountRate = (type === 'faccao' && faccaoNome === 'NKT') ? 0.25 : Number(descSelect.value);
+            const totalBruto = price * qtd; const valorDesconto = totalBruto * discountRate;
+            const existing = Vendas.cart.find(i => i.id === id && i.discount_rate === discountRate);
+            if(existing) { existing.qtd += qtd; existing.total_bruto += totalBruto; existing.valor_desconto += valorDesconto; existing.subtotal += (totalBruto - valorDesconto); } 
+            else { Vendas.cart.push({ id, nome, price, qtd, discount_rate: discountRate, total_bruto: totalBruto, valor_desconto: valorDesconto, subtotal: totalBruto - valorDesconto }); }
+            document.getElementById('venda-qtd').value = 1; Vendas.renderCart();
+        },
+        removeCart: (idx) => { Vendas.cart.splice(idx, 1); Vendas.renderCart(); },
+        renderCart: () => {
+            let total = 0;
+            document.querySelector('#cart-table tbody').innerHTML = Vendas.cart.map((i, idx) => {
+                total += i.subtotal;
+                return `<tr><td>${i.nome}</td><td>${i.qtd}</td><td>${formatBRL(i.price)}</td><td>${(i.discount_rate*100).toFixed(0)}%</td><td>${formatBRL(i.subtotal)}</td><td><button class="btn btn-sm btn-danger" onclick="Vendas.removeCart(${idx})">X</button></td></tr>`;
+            }).join('');
+            const method = document.getElementById('venda-metodo-pagamento').value;
+            const final = method === 'sujo' ? total * 1.3 : total;
+            // MUDANÇA VISUAL DE NOME
+            document.getElementById('cart-total').innerHTML = formatBRL(final) + (method==='sujo' ? ' <small>(ILEGAL x1.3)</small>' : '');
+        },
+        finalizar: async () => {
+            // === BLOQUEIO DE MEMBRO ===
+            if(!Auth.canSell()) return alert("Você não tem permissão para registrar vendas. Solicite acesso de 'Vendedor'.");
+            
+            if (Vendas.cart.length === 0) return alert('Carrinho vazio.');
+            const type = document.getElementById('venda-tipo-cliente').value;
+            const method = document.getElementById('venda-metodo-pagamento').value;
+            let cliente = document.getElementById('venda-nome-individual').value;
+            let isFaccao = false; let descRate = Number(document.getElementById('venda-desconto').value);
+            if (type === 'faccao') {
+                const fName = document.getElementById('venda-faccao-select').value; const mName = document.getElementById('venda-nome-membro').value;
+                if(!fName || !mName) return alert('Preencha dados da facção.');
+                cliente = `${fName} (Membro: ${mName})`; isFaccao = true; if(fName === 'NKT') descRate = 0.25;
+            } else if(!cliente) return alert('Nome do cliente obrigatório.');
+
+            const totalSub = Vendas.cart.reduce((s, i) => s + i.subtotal, 0);
+            const totalBruto = Vendas.cart.reduce((s, i) => s + i.total_bruto, 0);
+            const totalDesc = Vendas.cart.reduce((s, i) => s + i.valor_desconto, 0);
+            const totalFinal = method === 'sujo' ? totalSub * 1.3 : totalSub;
+            
+            const nowStamp = Date.now();
+            const sale = {
+                id: nowStamp, timestamp: nowStamp, data: now().toLocaleString('pt-BR'),
+                vendedor: Auth.user.user, cliente, itens: Vendas.cart,
+                desconto_geral_rate: descRate, metodo_pagamento: method,
+                total_bruto: totalBruto, total_desconto: totalDesc, total: totalFinal, isFaccaoSale: isFaccao
+            };
+            await DB.add('vendas', sale);
+            Vendas.sendDiscordNotification(sale);
+            Vendas.cart = []; Vendas.renderCart(); Vendas.renderHistory(); Dashboard.render();
+            alert('Venda registrada! Total: ' + formatBRL(totalFinal));
+        },
+        sendDiscordNotification: (sale) => {
+            const itensList = sale.itens.map(i => `• **${i.qtd}x** ${i.nome}`).join('\n');
+            const color = sale.metodo_pagamento === 'sujo' ? DISCORD_COLORS.DANGER : DISCORD_COLORS.SUCCESS;
+            const payload = {
+                username: "Sistema 8ANJO", avatar_url: "https://i.pinimg.com/736x/c4/0b/17/c40b1793d3277df36166bf802d7b8cb9.jpg",
+                embeds: [{
+                    title: `🛒 Nova Venda Realizada!`,
+                    description: `**ID:** #${String(sale.id).slice(-6)}\n**Vendedor:** ${sale.vendedor}`,
+                    color: color,
+                    fields: [
+                        { name: "👤 Cliente / Facção", value: `\`${sale.cliente}\``, inline: true },
+                        { name: "💰 Valor Total", value: `**${formatBRL(sale.total)}**`, inline: true },
+                        // MUDANÇA VISUAL DE NOME
+                        { name: "💳 Método", value: sale.metodo_pagamento === 'sujo' ? "🔴 Dinheiro Sujinho" : "🟢 Dinheiro Limpo", inline: true },
+                        { name: "📦 Itens Vendidos", value: itensList.length > 1024 ? itensList.substring(0, 1021) + "..." : itensList, inline: false }
+                    ],
+                    footer: { text: `Sistema 8ANJO • ${sale.data}`, icon_url: "https://i.imgur.com/u8x3N0Z.png" },
+                    timestamp: new Date().toISOString()
+                }]
+            };
+            sendDiscordMessage(DISCORD_WEBHOOK_URL, payload);
+        },
+        renderHistory: () => {
+            let sales = DB.getVendas().slice().reverse();
+            const filterC = document.getElementById('filter-cliente')?.value.toLowerCase();
+            if(filterC) sales = sales.filter(s => s.cliente.toLowerCase().includes(filterC));
+            document.getElementById('history-table-body').innerHTML = sales.map(s => `
+                <tr><td>#${String(s.id).slice(-6)}</td><td>${s.data.split(' ')[0]}</td><td>${s.vendedor}</td><td>${s.cliente}</td>
+                <td style="${s.metodo_pagamento==='sujo'?'color:var(--danger)':'color:var(--success)'}">${formatBRL(s.total)}</td>
+                <td><button class="btn btn-sm" onclick="Vendas.openModal(${s.id})"><i class="fas fa-eye"></i></button></td></tr>`).join('');
+        },
+        openModal: (id) => {
+            const sale = DB.getVendas().find(s => s.id == id); if(!sale) return;
+            currentSaleId = id;
+            document.getElementById('modal-sale-id').textContent = String(sale.id).slice(-6);
+            document.getElementById('modal-sale-cliente').textContent = sale.cliente;
+            document.getElementById('modal-total-final').textContent = formatBRL(sale.total);
+            document.querySelector('#modal-itens-table tbody').innerHTML = sale.itens.map(i => `<tr><td>${i.nome}</td><td>${i.qtd}</td><td>${formatBRL(i.price)}</td><td>${formatBRL(i.subtotal)}</td></tr>`).join('');
+            document.getElementById('modal-admin-actions').classList.toggle('hidden', !Auth.checkAdmin());
+            document.getElementById('sale-details-modal').classList.remove('hidden');
+        },
+        closeModal: () => document.getElementById('sale-details-modal').classList.add('hidden'),
+        excluirVendaConfirm: async () => { if(confirm("Deletar venda permanentemente?")) { await DB.delete('vendas', currentSaleId); Vendas.closeModal(); Vendas.renderHistory(); }},
+        resetSales: async () => { if(confirm("CUIDADO: Isso apaga TODAS as vendas do banco.")) { await DB.wipeSales(); Vendas.renderHistory(); }}
+    };
+
+    // === ENCOMENDAS ===
+    const Encomendas = {
+        cart: [],
+        init: () => {
+            const produtos = DB.getProdutos(); const faccoes = DB.getFaccoes();
+            document.getElementById('encomenda-produto-select').innerHTML = produtos.map(p => `<option value="${p.id}" data-price="${p.preco}">${p.nome}</option>`).join('');
+            document.getElementById('encomenda-faccao-select').innerHTML = faccoes.map(f => `<option value="${f.nome}">${f.nome}</option>`).join('');
+            Encomendas.toggleClientType(); Encomendas.renderCart();
+
+            // Bloqueio visual para Membros
+            if(!Auth.canSell()) {
+                document.getElementById('encomenda-member-alert').classList.remove('hidden');
+                document.getElementById('btn-finalizar-encomenda').classList.add('disabled-btn');
+                document.getElementById('btn-finalizar-encomenda').innerText = "Bloqueado (Apenas Leitura)";
+            } else {
+                document.getElementById('encomenda-member-alert').classList.add('hidden');
+                document.getElementById('btn-finalizar-encomenda').classList.remove('disabled-btn');
+                document.getElementById('btn-finalizar-encomenda').innerHTML = '<i class="fas fa-paper-plane"></i> Registrar Encomenda';
+            }
+        },
+        toggleClientType: () => {
+            const type = document.getElementById('encomenda-tipo-cliente').value;
+            if (type === 'faccao') { document.getElementById('encomenda-cliente-individual').classList.add('hidden'); document.getElementById('encomenda-cliente-faccao').classList.remove('hidden'); } 
+            else { document.getElementById('encomenda-cliente-individual').classList.remove('hidden'); document.getElementById('encomenda-cliente-faccao').classList.add('hidden'); }
+        },
+        addCart: () => {
+             const sel = document.getElementById('encomenda-produto-select');
+             const id = Number(sel.value); const nome = sel.options[sel.selectedIndex].text;
+             const price = Number(sel.options[sel.selectedIndex].dataset.price); const qtd = Number(document.getElementById('encomenda-qtd').value);
+             if(qtd<=0) return;
+             Encomendas.cart.push({id, nome, price, qtd, subtotal: price*qtd}); Encomendas.renderCart();
+        },
+        removeCart: (id) => { Encomendas.cart = Encomendas.cart.filter(i => i.id != id); Encomendas.renderCart(); },
+        renderCart: () => {
+             let total = 0;
+             document.querySelector('#encomenda-cart-table tbody').innerHTML = Encomendas.cart.map(i => {
+                 total += i.subtotal; return `<tr><td>${i.nome}</td><td>${i.qtd}</td><td>${formatBRL(i.price)}</td><td>${formatBRL(i.subtotal)}</td><td>X</td></tr>`;
+             }).join('');
+             document.getElementById('encomenda-cart-total').innerText = formatBRL(total);
+        },
+        finalizar: async () => {
+             // === BLOQUEIO DE MEMBRO ===
+             if(!Auth.canSell()) return alert("Você não tem permissão para registrar encomendas. Solicite acesso de 'Vendedor'.");
+
+             if(Encomendas.cart.length === 0) return alert('Lista vazia.');
+             const dataEntrega = document.getElementById('encomenda-data-entrega').value;
+             if(!dataEntrega) return alert('Data entrega obrigatória.');
+             const type = document.getElementById('encomenda-tipo-cliente').value;
+             let cliente = "";
+             if (type === 'faccao') {
+                 cliente = `${document.getElementById('encomenda-faccao-select').value} (${document.getElementById('encomenda-nome-membro').value})`;
+             } else {
+                 cliente = document.getElementById('encomenda-nome-individual').value;
+             }
+             if(!cliente || cliente.length < 3) return alert("Preencha o cliente corretamente.");
+
+             const total = Encomendas.cart.reduce((a,b)=>a+b.subtotal,0);
+             const order = { id: Date.now(), timestamp: Date.now(), dataRegistro: now().toLocaleString('pt-BR'), vendedor: Auth.user.user, cliente, dataEntrega, itens: Encomendas.cart, total };
+             await DB.add('encomendas', order);
+             Encomendas.sendDiscordNotification(order);
+             Encomendas.cart = []; Encomendas.renderCart(); alert("Encomenda salva no banco!");
+        },
+        sendDiscordNotification: (order) => {
+            const itensList = order.itens.map(i => `• **${i.qtd}x** ${i.nome}`).join('\n');
+            const payload = {
+                content: `<@&${DISCORD_VENDAS_ROLE_ID}> Nova encomenda registrada!`,
+                username: "Sistema 8ANJO - Encomendas", avatar_url: "https://cdn-icons-png.flaticon.com/512/3045/3045670.png",
+                embeds: [{
+                    title: `📦 Nova Encomenda Recebida`, color: DISCORD_COLORS.WARNING,
+                    fields: [
+                        { name: "👤 Cliente", value: `\`${order.cliente}\``, inline: true },
+                        { name: "📅 Data Entrega", value: `**${order.dataEntrega.split('-').reverse().join('/')}**`, inline: true },
+                        { name: "💵 Valor Estimado", value: `${formatBRL(order.total)}`, inline: true },
+                        { name: "📝 Pedido", value: itensList, inline: false },
+                        { name: "👨‍💼 Vendedor Resp.", value: order.vendedor, inline: false }
+                    ],
+                    footer: { text: `ID Encomenda: #${String(order.id).slice(-6)}` },
+                    timestamp: new Date().toISOString()
+                }]
+            };
+            sendDiscordMessage(DISCORD_ORDER_WEBHOOK_URL, payload);
+        }
+    };
+
+    // === FACÇÕES ===
+    const Faccoes = {
+        addMemberRow: (nome='') => {
+            const div = document.createElement('div'); div.className = 'member-row';
+            div.innerHTML = `<input type="text" class="member-name" value="${nome}"><button class="btn btn-danger" onclick="this.parentElement.remove()">X</button>`;
+            document.getElementById('member-list-container').appendChild(div);
+        },
+        salvar: async () => {
+            const id = document.getElementById('fac-id').value; const nome = document.getElementById('fac-nome').value;
+            const lider = document.getElementById('fac-lider').value; const cor = document.getElementById('fac-cor').value;
+            const membros = []; document.querySelectorAll('.member-name').forEach(i => { if(i.value) membros.push(i.value); });
+            if(!nome) return alert('Nome obrigatório');
+            const item = { id: id ? Number(id) : Date.now(), nome, lider, cor, membros };
+            if(id) await DB.update('faccoes', Number(id), item); else await DB.add('faccoes', item);
+            Faccoes.limparForm(); Faccoes.render(); alert('Facção salva!');
+        },
+        editar: (id) => {
+            const f = DB.getFaccoes().find(x => x.id == id);
+            document.getElementById('fac-id').value = f.id; document.getElementById('fac-nome').value = f.nome;
+            document.getElementById('fac-lider').value = f.lider; document.getElementById('fac-cor').value = f.cor;
+            document.getElementById('member-list-container').innerHTML = '';
+            if(f.membros) f.membros.forEach(m => Faccoes.addMemberRow(m));
+        },
+        excluir: async (id) => { if(confirm('Excluir?')) await DB.delete('faccoes', id); Faccoes.render(); },
+        limparForm: () => {
+             document.getElementById('fac-id').value = ''; document.getElementById('fac-nome').value = '';
+             document.getElementById('fac-lider').value = ''; document.getElementById('member-list-container').innerHTML = '';
+        },
+        render: () => {
+            document.getElementById('fac-table-body').innerHTML = DB.getFaccoes().map(f => `
+                <tr><td><div style="background:${f.cor};width:20px;height:20px;border-radius:50%"></div></td>
+                <td>${f.nome}</td><td>${f.lider}</td><td>${f.membros ? f.membros.length : 0}</td>
+                <td><button onclick="Faccoes.editar(${f.id})">Edit</button><button onclick="Faccoes.excluir(${f.id})">Del</button></td></tr>`).join('');
+        }
+    };
+
+    // === CRAFT, REPORT, DASHBOARD ===
+    const Craft = {
+        cart: [],
+        init: () => {
+            const sel = document.getElementById('craft-select');
+            let optionsHTML = '<option value="">Selecione um item...</option>';
+            optionsHTML += `<optgroup label="Armas & Produtos Finais">`;
+            produtosReference.forEach(p => { optionsHTML += `<option value="prod:${p.nome}">${p.nome}</option>`; });
+            optionsHTML += `</optgroup><optgroup label="Componentes & Intermediários">`;
+            craftsReference.forEach(c => { optionsHTML += `<option value="craft:${c.nome}">${c.nome}</option>`; });
+            optionsHTML += `</optgroup>`; sel.innerHTML = optionsHTML; Craft.renderCart(); 
+        },
+        addItem: () => {
+            const selValue = document.getElementById('craft-select').value; const qtd = Number(document.getElementById('craft-qtd').value);
+            if (!selValue || qtd <= 0) return alert("Selecione um item e qtd.");
+            const [type, name] = selValue.split(':');
+            let itemData = (type === 'prod') ? produtosReference.find(p => p.nome === name) : craftsReference.find(c => c.nome === name);
+            if (!itemData) return;
+            const existingIndex = Craft.cart.findIndex(i => i.nome === itemData.nome);
+            if (existingIndex >= 0) { Craft.cart[existingIndex].qtd += qtd; } else {
+                Craft.cart.push({ nome: itemData.nome, type: type, qtd: qtd, peso: itemData.peso, insumos: itemData.insumos || {} });
+            }
+            document.getElementById('craft-qtd').value = 1; Craft.renderCart();
+        },
+        removeItem: (index) => { Craft.cart.splice(index, 1); Craft.renderCart(); },
+        clearCart: () => { if(confirm("Limpar?")) { Craft.cart = []; Craft.renderCart(); } },
+        renderCart: () => {
+            const tbody = document.querySelector('#craft-cart-table tbody'); const emptyMsg = document.getElementById('craft-empty-msg');
+            const matListEl = document.getElementById('craft-mat-list'); const totalWeightEl = document.getElementById('craft-total-weight');
+            if (Craft.cart.length === 0) { tbody.innerHTML = ''; emptyMsg.style.display = 'block'; matListEl.innerHTML = ''; totalWeightEl.innerText = '0 kg'; return; }
+            emptyMsg.style.display = 'none'; let totalWeight = 0; let consolidatedMats = {};
+            tbody.innerHTML = Craft.cart.map((item, idx) => {
+                totalWeight += item.peso * item.qtd;
+                Object.entries(item.insumos).forEach(([matName, matQtdUnit]) => { const totalNeeded = matQtdUnit * item.qtd; consolidatedMats[matName] = (consolidatedMats[matName] || 0) + totalNeeded; });
+                return `<tr><td>${item.nome}</td><td style="text-align:center">${item.qtd}</td><td>${item.peso} kg</td><td><button class="btn btn-sm btn-danger" onclick="Craft.removeItem(${idx})">X</button></td></tr>`;
+            }).join('');
+            totalWeightEl.innerText = totalWeight.toFixed(2) + ' kg';
+            matListEl.innerHTML = Object.entries(consolidatedMats).sort((a,b)=>a[0].localeCompare(b[0])).map(([nome, qtd]) => `
+                <li style="background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px solid var(--glass-border); text-align:center;">
+                    <span style="font-weight:700; color:var(--success)">${nome==="R$ Ilegal" ? "R$ "+qtd.toLocaleString() : (Number.isInteger(qtd)?qtd:qtd.toFixed(2))}</span><br><span style="font-size:0.8rem; color:var(--text-muted)">${nome}</span>
+                </li>`).join('');
+        }
+    };
+
+    const Dashboard = {
+        render: () => {
+            let sales = DB.getVendas();
+            const filterVendedor = document.getElementById('dash-filter-vendedor')?.value;
+            const filterPeriodo = document.getElementById('dash-filter-periodo')?.value;
+            if (filterPeriodo && filterPeriodo !== 'all') { const timeThreshold = getTimeAgo(filterPeriodo); sales = sales.filter(s => s.timestamp >= timeThreshold); }
+            if (filterVendedor && filterVendedor !== 'all') { sales = sales.filter(s => s.vendedor === filterVendedor); }
+            const totalRev = sales.reduce((a, b) => a + b.total, 0); const count = sales.length; const ticket = count > 0 ? totalRev / count : 0;
+            document.getElementById('dash-faturamento').innerText = formatBRL(totalRev);
+            document.getElementById('dash-count').innerText = count; document.getElementById('dash-ticket').innerText = formatBRL(ticket);
+            Dashboard.populateFilters();
+        },
+        populateFilters: () => {
+            const sales = DB.getVendas(); const users = [...new Set(sales.map(s => s.vendedor))];
+            const sel = document.getElementById('dash-filter-vendedor');
+            if(sel.options.length <= 1) { users.forEach(u => { const opt = document.createElement('option'); opt.value = u; opt.textContent = u; sel.appendChild(opt); }); }
+        }
+    };
+
+    const Reports = {
+        generateAndSend: (period) => {
+            const sales = DB.getVendas();
+            const nowTime = new Date().getTime();
+            let startTime = 0; let periodName = "";
+            if (period === 'daily') { startTime = new Date().setHours(0,0,0,0); periodName = "Diário (Hoje)"; } 
+            else if (period === 'weekly') { startTime = nowTime - (7 * 24 * 60 * 60 * 1000); periodName = "Semanal (Últimos 7 dias)"; } 
+            else if (period === 'monthly') { startTime = nowTime - (30 * 24 * 60 * 60 * 1000); periodName = "Mensal (Últimos 30 dias)"; }
+            
+            const filteredSales = sales.filter(s => s.timestamp >= startTime);
+            if (filteredSales.length === 0) return alert("Sem vendas neste período para gerar relatório.");
+            
+            const totalVendido = filteredSales.reduce((acc, curr) => acc + curr.total, 0);
+            const qtdVendas = filteredSales.length;
+            const totalSujo = filteredSales.filter(s => s.metodo_pagamento === 'sujo').reduce((acc, curr) => acc + curr.total, 0);
+            const totalLimpo = totalVendido - totalSujo;
+            
+            const sellers = {}; filteredSales.forEach(s => { sellers[s.vendedor] = (sellers[s.vendedor] || 0) + s.total; });
+            const topSellerName = Object.keys(sellers).length > 0 ? Object.keys(sellers).reduce((a, b) => sellers[a] > sellers[b] ? a : b) : "N/A";
+            const topSellerValue = sellers[topSellerName] || 0;
+
+            const payload = {
+                username: "Sistema 8ANJO - Admin", avatar_url: "https://cdn-icons-png.flaticon.com/512/2344/2344159.png",
+                embeds: [{
+                    title: `📊 Relatório Financeiro - ${periodName}`, description: `Resumo consolidado das operações da facção.`, color: DISCORD_COLORS.INFO,
+                    fields: [
+                        { name: "💰 Faturamento Total", value: `**${formatBRL(totalVendido)}**`, inline: false },
+                        { name: "🟢 Dinheiro Limpo", value: `${formatBRL(totalLimpo)}`, inline: true },
+                        // MUDANÇA VISUAL DE NOME
+                        { name: "🔴 Dinheiro Ilegal", value: `${formatBRL(totalSujo)}`, inline: true },
+                        { name: "🧾 Qtd. Vendas", value: `${qtdVendas} registros`, inline: true },
+                        { name: "🏆 Top Vendedor", value: `**${topSellerName}**\n${formatBRL(topSellerValue)}`, inline: true }
+                    ],
+                    footer: { text: `Gerado por: ${Auth.user.user}` }, timestamp: new Date().toISOString()
+                }]
+            };
+            sendDiscordMessage(DISCORD_REPORT_WEBHOOK_URL, payload);
+            alert(`Relatório ${periodName} enviado para o Discord com sucesso!`);
+        }
+    };
+    
+    const Resumo = {
+        init: () => { Resumo.render(); },
+        render: () => { 
+            const sales = DB.getVendas(); const total = sales.reduce((a,b)=>a+b.total,0);
+            document.getElementById('resumo-total-vendido').innerText = formatBRL(total);
+            document.getElementById('resumo-total-recebido').innerText = formatBRL(total);
+        },
+        setPeriod: (p) => { alert("Período definido: " + p); Resumo.render(); },
+        clearFilters: () => { Resumo.render(); }
+    }
+
+    const App = {
+        init: () => { Produtos.render(); Faccoes.render(); Router.go('home'); },
+        toggleSidebar: () => { document.getElementById('main-sidebar').classList.toggle('active'); }
+    };
+</script>
+</body>
+</html>
